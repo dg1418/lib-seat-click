@@ -88,3 +88,60 @@ EQ 버튼
   -> 입력 취소
   -> 대기 상태로 복귀
 ```
+
+## Express 서버
+
+서버 코드 위치:
+
+```text
+server/
+```
+
+설치:
+
+```bash
+cd server
+npm install
+```
+
+환경변수 파일 생성:
+
+```bash
+cp .env.example .env
+```
+
+`.env`에서 `SERIAL_PORT_PATH`, `LIBRARY_SESSION_ID` 값을 현재 환경에 맞게 수정합니다.
+
+실행:
+
+```bash
+npm run dev
+```
+
+Arduino 포트 확인:
+
+```bash
+ls /dev/cu.*
+```
+
+Arduino Serial 통신을 켜서 실행:
+
+```bash
+npm run dev
+```
+
+Serial 통신 기본 baud rate는 Arduino 코드와 같은 `9600`입니다.
+필요하면 `.env`의 `SERIAL_BAUD_RATE`로 바꿀 수 있습니다.
+
+상태 확인:
+
+```http
+GET /health
+```
+
+현재 도서관 API 연동은 mock 상태입니다.
+실제 인덕대학교 도서관 API 요청은 `server/src/library-api.js`에서 교체할 예정입니다.
+
+## TODO
+
+다음 작업 목록은 `TODO.md`에 정리합니다.

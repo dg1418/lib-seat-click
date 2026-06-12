@@ -3,7 +3,7 @@
 #define IR_RECEIVE_PIN 8
 #define LED_PIN 9
 
-const String SEAT_ID = "164";
+const String SEAT_ID = "24";
 const int STUDENT_ID_LENGTH = 10;
 
 const unsigned long REMOTE_0 = 0xE916FF00;

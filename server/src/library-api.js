@@ -4,10 +4,13 @@ const X_REQUESTED_WITH = "XMLHttpRequest";
 const DEFAULT_USER_PASS = "1";
 const DEFAULT_DEVICE_NAME = "desktop";
 const DEFAULT_KIOSK = "false";
-const DEFAULT_TOGGLE_ACTION = "reserve";
+const DEFAULT_TOGGLE_ACTION = "toggle";
+
+const reservedSeats = new Map();
 
 const seatIdMap = {
-  "164": "20240206144904761"
+  164: "20240206144904761",
+  24: "20240130114129770",
 };
 
 export async function toggleSeatReservation({ seatId, studentId }) {
@@ -17,7 +20,27 @@ export async function toggleSeatReservation({ seatId, studentId }) {
     return releaseReadingSeat({ seatId, studentId });
   }
 
-  return reserveReadingSeat({ seatId, studentId });
+  if (action === "reserve") {
+    return reserveReadingSeat({ seatId, studentId });
+  }
+
+  if (reservedSeats.get(seatId) === studentId) {
+    const result = await releaseReadingSeat({ seatId, studentId });
+
+    if (result.ok) {
+      reservedSeats.delete(seatId);
+    }
+
+    return result;
+  }
+
+  const result = await reserveReadingSeat({ seatId, studentId });
+
+  if (result.ok) {
+    reservedSeats.set(seatId, studentId);
+  }
+
+  return result;
 }
 
 export async function reserveReadingSeat({ seatId, studentId }) {
@@ -29,7 +52,8 @@ export async function reserveReadingSeat({ seatId, studentId }) {
       ok: false,
       action: "RESERVE",
       error: "LIBRARY_SESSION_ID_REQUIRED",
-      message: "Set LIBRARY_SESSION_ID before calling the real reservation API."
+      message:
+        "Set LIBRARY_SESSION_ID before calling the real reservation API.",
     };
   }
 
@@ -40,7 +64,7 @@ export async function reserveReadingSeat({ seatId, studentId }) {
     UserPass: DEFAULT_USER_PASS,
     DeviceName: DEFAULT_DEVICE_NAME,
     Kiosk: DEFAULT_KIOSK,
-    Guid: sessionId
+    Guid: sessionId,
   });
 
   return requestLibraryApi({
@@ -49,7 +73,7 @@ export async function reserveReadingSeat({ seatId, studentId }) {
     apiSeatId,
     studentId,
     url,
-    sessionId
+    sessionId,
   });
 }
 
@@ -62,7 +86,7 @@ export async function releaseReadingSeat({ seatId, studentId }) {
       ok: false,
       action: "RELEASE",
       error: "LIBRARY_SESSION_ID_REQUIRED",
-      message: "Set LIBRARY_SESSION_ID before calling the real release API."
+      message: "Set LIBRARY_SESSION_ID before calling the real release API.",
     };
   }
 
@@ -71,7 +95,7 @@ export async function releaseReadingSeat({ seatId, studentId }) {
     UserId: studentId,
     UserPass: DEFAULT_USER_PASS,
     DeviceName: DEFAULT_DEVICE_NAME,
-    Kiosk: DEFAULT_KIOSK
+    Kiosk: DEFAULT_KIOSK,
   });
 
   return requestLibraryApi({
@@ -80,7 +104,7 @@ export async function releaseReadingSeat({ seatId, studentId }) {
     apiSeatId,
     studentId,
     url,
-    sessionId
+    sessionId,
   });
 }
 
@@ -98,7 +122,14 @@ function buildUrl(path, query) {
   return url;
 }
 
-async function requestLibraryApi({ action, displaySeatId, apiSeatId, studentId, url, sessionId }) {
+async function requestLibraryApi({
+  action,
+  displaySeatId,
+  apiSeatId,
+  studentId,
+  url,
+  sessionId,
+}) {
   try {
     const response = await fetch(url, {
       method: "GET",
@@ -106,9 +137,10 @@ async function requestLibraryApi({ action, displaySeatId, apiSeatId, studentId, 
         Accept: "*/*",
         Cookie: `ASP.NET_SessionId=${sessionId}; NetFunnel_ID=`,
         Referer: REFERER,
-        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
-        "X-Requested-With": X_REQUESTED_WITH
-      }
+        "User-Agent":
+          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+        "X-Requested-With": X_REQUESTED_WITH,
+      },
     });
 
     const body = await response.text();
@@ -120,7 +152,7 @@ async function requestLibraryApi({ action, displaySeatId, apiSeatId, studentId, 
       apiSeatId,
       studentId,
       status: response.status,
-      body
+      body,
     };
   } catch (error) {
     return {
@@ -130,7 +162,7 @@ async function requestLibraryApi({ action, displaySeatId, apiSeatId, studentId, 
       apiSeatId,
       studentId,
       error: "LIBRARY_API_REQUEST_FAILED",
-      message: error.message
+      message: error.message,
     };
   }
 }

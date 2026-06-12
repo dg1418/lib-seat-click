@@ -44,6 +44,8 @@ export function startSerialListener() {
 
     const result = await handleArduinoCommand(command);
     console.log("Command result:", result);
+
+    sendRelayCommand(serialPort, result);
   });
 
   return serialPort;
@@ -51,4 +53,37 @@ export function startSerialListener() {
 
 export function getLatestArduinoMessage() {
   return latestArduinoMessage;
+}
+
+function sendRelayCommand(serialPort, result) {
+  if (!result.ok) {
+    return;
+  }
+
+  const relayCommand = getRelayCommandForAction(result.action);
+
+  if (!relayCommand) {
+    return;
+  }
+
+  serialPort.write(`${relayCommand}\n`, (error) => {
+    if (error) {
+      console.error("Relay command write failed:", error.message);
+      return;
+    }
+
+    console.log("Arduino command:", relayCommand);
+  });
+}
+
+function getRelayCommandForAction(action) {
+  if (action === "RESERVE") {
+    return "RELAY:ON";
+  }
+
+  if (action === "RELEASE") {
+    return "RELAY:OFF";
+  }
+
+  return null;
 }

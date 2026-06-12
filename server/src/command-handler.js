@@ -8,7 +8,7 @@ export async function handleArduinoCommand(command) {
     return {
       ok: false,
       error: "UNSUPPORTED_COMMAND",
-      command
+      command,
     };
   }
 
@@ -16,12 +16,12 @@ export async function handleArduinoCommand(command) {
     return {
       ok: false,
       error: "INVALID_TOGGLE_COMMAND",
-      expected: "TOGGLE:<seatId>:<studentId>"
+      expected: "TOGGLE:<seatId>:<studentId>",
     };
   }
 
   return toggleSeatReservation({
     seatId,
-    studentId
+    studentId,
   });
 }

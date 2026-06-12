@@ -2,9 +2,12 @@
 
 #define IR_RECEIVE_PIN 8
 #define LED_PIN 9
+#define RELAY_PIN 10
 
 const String SEAT_ID = "24";
 const int STUDENT_ID_LENGTH = 10;
+const int RELAY_ON_STATE = HIGH;
+const int RELAY_OFF_STATE = LOW;
 
 const unsigned long REMOTE_0 = 0xE916FF00;
 const unsigned long REMOTE_1 = 0xF30CFF00;
@@ -25,14 +28,19 @@ enum InputMode {
 
 InputMode mode = WAITING;
 String studentIdInput = "";
+String serverCommandInput = "";
 
 void setup() {
   IrReceiver.begin(IR_RECEIVE_PIN, ENABLE_LED_FEEDBACK);
   pinMode(LED_PIN, OUTPUT);
+  pinMode(RELAY_PIN, OUTPUT);
+  digitalWrite(RELAY_PIN, RELAY_OFF_STATE);
   Serial.begin(9600);
 }
 
 void loop() {
+  handleServerCommands();
+
   if (IrReceiver.decode()) {
     unsigned long data = IrReceiver.decodedIRData.decodedRawData;
 
@@ -40,6 +48,40 @@ void loop() {
 
     delay(30);
     IrReceiver.resume();
+  }
+}
+
+void handleServerCommands() {
+  while (Serial.available() > 0) {
+    char value = Serial.read();
+
+    if (value == '\r') {
+      continue;
+    }
+
+    if (value == '\n') {
+      processServerCommand(serverCommandInput);
+      serverCommandInput = "";
+      continue;
+    }
+
+    serverCommandInput += value;
+  }
+}
+
+void processServerCommand(String command) {
+  command.trim();
+
+  if (command == "RELAY:ON") {
+    digitalWrite(RELAY_PIN, RELAY_ON_STATE);
+    Serial.println("ACK:RELAY:ON");
+    return;
+  }
+
+  if (command == "RELAY:OFF") {
+    digitalWrite(RELAY_PIN, RELAY_OFF_STATE);
+    Serial.println("ACK:RELAY:OFF");
+    return;
   }
 }
 
